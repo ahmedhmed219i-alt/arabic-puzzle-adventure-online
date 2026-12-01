@@ -1,5 +1,5 @@
 
-name: Build APK
+name: Build Android APK
 
 on:
   push:
@@ -28,6 +28,11 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Verify Android SDK
+        run: |
+          sdkmanager --list_installed
+          echo "SDK installation completed"
+
       - name: Build APK
         working-directory: android-app/android
         run: |
@@ -39,3 +44,4 @@ jobs:
         with:
           name: Arabic-Puzzle-Adventure-APK
           path: android-app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
