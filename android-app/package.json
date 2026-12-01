@@ -1,0 +1,19 @@
+{
+  "name": "arabic-puzzle-adventure-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arabic Puzzle Adventure Android app built with Capacitor",
+  "scripts": {
+    "android:add": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android",
+    "build:apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

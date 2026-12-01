@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1428">
+  <meta name="description" content="مغامرة الألغاز: عشرون عالماً وألف مرحلة من ألغاز الذكاء">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>مغامرة الألغاز</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2b834"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff0b8" stroke-width="2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.5l-6.1 3.3L7.100 14l-5-4.800 6.900-.9z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S3 15.500 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 15.500 12 21 12 21z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.200" d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z"/></symbol>
+</svg>
+<div id="app">
+  <header class="topbar">
+    <button class="profile" id="profileButton" type="button" aria-label="فتح الملف الشخصي">
+      <span class="avatar" id="avatar">م</span>
+      <span><b id="playerName">المغامر</b><small>المستوى <span id="level">1</span> · <span id="xp">0</span> XP</small></span>
+    </button>
+    <div class="wallet">
+      <span class="chip" aria-label="العملات"><svg><use href="#i-coin"/></svg><b id="coins">0</b></span>
+      <span class="chip" aria-label="النجوم"><svg class="gold"><use href="#i-star"/></svg><b id="stars">0</b></span>
+    </div>
+    <button class="icon-btn" id="menuButton" type="button" aria-label="فتح القائمة"><svg><use href="#i-menu"/></svg></button>
+  </header>
+
+  <main>
+    <section id="home" class="screen active">
+      <div class="home">
+        <div class="home-art"><img src="assets/home-hero.webp" width="1122" height="1402" alt="جزيرة الغموض العائمة"></div>
+        <div class="home-copy">
+          <h1>مغامرة الألغاز<em>العوالم العشرين</em></h1>
+          <p class="sub">اعبر البوابات القديمة، حل الألغاز، واهزم حراس الجزر.</p>
+          <div class="home-actions">
+            <button class="btn primary" id="start" type="button">ابدأ المغامرة</button>
+            <button class="btn wide" id="multiplayerOpen" type="button">⚔️ العب أونلاين مع الأصدقاء</button>
+          </div>
+          <ul class="home-stats"><li><b>20</b>عالماً</li><li><b>1000</b>مرحلة</li><li><b>20</b>زعيماً</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="map" class="screen">
+      <div class="map">
+        <nav class="world-strip" id="worldGrid" aria-label="العوالم العشرون"></nav>
+        <div class="island-head" id="islandHead">
+          <div><span class="eyebrow" id="islandEyebrow"></span><h2 id="islandTitle"></h2><p id="islandIntro"></p></div>
+          <div class="island-progress-row"><div class="bar"><i id="islandProgressBar"></i></div><b id="islandProgressText" dir="ltr"></b></div>
+        </div>
+        <div class="boss-panel" id="bossPanel" hidden>
+          <img id="bossImage" src="assets/boss-forest-guardian.webp" alt="">
+          <div><b id="bossName"></b><small id="bossStatus"></small></div>
+          <button class="btn danger" id="bossButton" type="button">واجه الزعيم</button>
+        </div>
+        <div class="trail-scroll" id="trailScroll"><div class="trail" id="levelGrid" aria-label="مراحل الجزيرة"></div></div>
+        <div class="map-actions">
+          <p class="notice" id="stageAvailability" role="status"></p>
+          <button class="btn ghost square" id="backHome" type="button" aria-label="الصفحة الرئيسية"><svg><use href="#i-home"/></svg></button>
+          <button class="btn primary" id="play" type="button">العب</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="screen">
+      <div class="quiz">
+        <div class="quiz-top">
+          <button class="icon-btn" id="quitQuiz" type="button" aria-label="الخروج من المرحلة"><svg><use href="#i-close"/></svg></button>
+          <div class="quiz-title"><b id="stageLabel"></b><div class="steps" id="progress"></div></div>
+          <div class="timer" id="timerRing" aria-label="الوقت المتبقي"><b id="timer">30</b></div>
+        </div>
+        <div class="quiz-status">
+          <span class="hearts" id="lives" aria-label="المحاولات"></span>
+          <span class="chip"><b id="score">0</b> نقطة</span>
+        </div>
+        <div class="quiz-body">
+          <div class="question-card"><h2 id="question"></h2></div>
+          <div class="quiz-side">
+            <div id="answers" class="answers"></div>
+            <p id="feedback" class="feedback" aria-live="polite"></p>
+            <button class="btn ghost" id="hint" type="button"><svg><use href="#i-bulb"/></svg><span id="hintText">تلميح</span></button>
+            <button class="btn primary" id="next" type="button" hidden>التالي</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="multiplayer" class="screen">
+      <div class="mp-wrap">
+        <div class="mp-heading"><span class="eyebrow">تحدي الأصدقاء</span><h2>اللعب الجماعي أونلاين</h2><p>أنشئ غرفة أو ادخل بكود صديقك — حتى 10 لاعبين.</p></div>
+        <div class="card mp-card" id="mpLobby">
+          <label class="mp-label" for="mpName">اسم اللاعب</label>
+          <input id="mpName" class="mp-input" maxlength="18" placeholder="اكتب اسمك" autocomplete="nickname">
+          <label class="mp-label" for="mpCategory">تصنيف الأسئلة</label>
+          <select id="mpCategory" class="mp-input">
+            <option>متنوع من كل التصنيفات</option>
+            <option>أفلام ومسلسلات مصرية</option>
+            <option>إفيهات وشخصيات من أفلام ومسلسلات مصرية</option>
+            <option>أغاني ومطربين</option>
+            <option>أسئلة دينية</option>
+            <option>ذكاء وتفكير</option>
+            <option>ألغاز وفوازير</option>
+            <option>كرة القدم المصرية والعالمية</option>
+          </select>
+          <small class="mp-help">60 سؤالًا في كل مباراة، على 3 جولات. التصنيف يختاره منشئ الغرفة.</small>
+          <button class="btn primary wide" id="mpCreate" type="button">إنشاء غرفة جديدة</button>
+          <div class="mp-or">أو انضم إلى غرفة موجودة</div>
+          <label class="mp-label" for="mpCode">كود الغرفة</label>
+          <input id="mpCode" class="mp-input" maxlength="6" placeholder="مثال: A7K9Q2" dir="ltr" autocapitalize="characters">
+          <button class="btn wide" id="mpJoin" type="button">دخول الغرفة</button>
+          <p class="mp-error" id="mpError" role="status"></p>
+          <button class="btn ghost wide" id="mpBack" type="button">العودة للرئيسية</button>
+        </div>
+        <div class="card mp-card" id="mpRoom" hidden>
+          <div class="mp-room-top"><div><small>كود الغرفة</small><strong id="mpRoomCode" dir="ltr"></strong></div><button class="btn" id="mpCopyCode" type="button">نسخ الكود</button></div>
+          <p class="mp-status" id="mpStatus">في انتظار اللاعبين...</p>
+          <p class="mp-status">التصنيف: <b id="mpRoomCategory">متنوع من كل التصنيفات</b> · 60 سؤالًا</p>
+          <div class="mp-player-list" id="mpPlayers"></div>
+          <button class="btn primary wide" id="mpStart" type="button" hidden>ابدأ المباراة</button>
+          <button class="btn danger wide" id="mpLeave" type="button">مغادرة الغرفة</button>
+        </div>
+        <div class="card mp-card" id="mpGame" hidden>
+          <div class="mp-game-top"><span id="mpRoundLabel">السؤال 1 من 60</span><strong id="mpClock">30</strong></div>
+          <small class="mp-help" id="mpQuestionCategory">أسئلة متنوعة</small>
+          <div class="mp-question" id="mpQuestion"></div>
+          <div class="mp-answers" id="mpAnswers"></div>
+          <p class="mp-status" id="mpFeedback" aria-live="polite"></p>
+          <h3>ترتيب اللاعبين</h3><div class="mp-player-list" id="mpScores"></div>
+        </div>
+        <div class="card mp-card" id="mpBreak" hidden>
+          <h2 id="mpBreakTitle">انتهت الجولة الأولى</h2>
+          <p class="mp-status" id="mpBreakStatus">هل تريد استكمال الجولة التالية؟</p>
+          <button class="btn primary wide" id="mpContinue" type="button">استكمال الـ20 سؤال التالية</button>
+          <button class="btn ghost wide" id="mpFinishRound" type="button">إنهاء مشاركتي</button>
+          <h3>حالة اللاعبين</h3><div class="mp-player-list" id="mpBreakPlayers"></div>
+        </div>
+        <div class="card mp-card" id="mpFinal" hidden>
+          <h2>انتهت المباراة!</h2><div id="mpFinalScores" class="mp-player-list"></div>
+          <button class="btn primary wide" id="mpReturn" type="button">العودة للغرف</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="screen">
+      <div class="card result">
+        <div class="result-stars" id="resultStars" aria-hidden="true"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText"></p>
+        <dl class="stats">
+          <div><dt>النقاط</dt><dd id="earnedPoints">0</dd></div>
+          <div><dt>النجوم المكتسبة</dt><dd id="earnedStars">0</dd></div>
+          <div><dt>الخبرة المكتسبة</dt><dd id="earnedXp">0</dd></div>
+          <div><dt>رصيد العملات</dt><dd id="earnedCoins">0</dd></div>
+        </dl>
+        <button class="btn ghost wide" id="payToUnlock" type="button" hidden></button>
+        <button class="btn primary wide" id="again" type="button">متابعة</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="dialogBackdrop" class="dialog-backdrop" hidden>
+    <section class="card dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" class="icon-btn" type="button" aria-label="إغلاق"><svg><use href="#i-close"/></svg></button></div>
+      <div id="dialogContent"></div>
+    </section>
+  </div>
+</div>
+<script src="./questions.js"></script>
+<script src="./app.js"></script>
+<script src="./multiplayer.js"></script>
+
+</body>
+</html>
