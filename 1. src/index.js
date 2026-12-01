@@ -5,7 +5,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // CORS preflight for Android Capacitor
+    // Handle CORS preflight requests from Android / Capacitor
     if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -16,35 +16,27 @@ export default {
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       let body = {};
       try { body = await request.json(); } catch {}
-
       const name = cleanName(body.name);
       if (!name) return json({ error: "اكتب اسم اللاعب أولاً." }, 400);
-
       const category = cleanCategory(body.category);
       let code;
-
       for (let i = 0; i < 8; i++) {
         code = randomCode();
         const stub = env.GAME_ROOMS.get(env.GAME_ROOMS.idFromName(code));
-
         const r = await stub.fetch("https://room.internal/init", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ hostName: name, category })
         });
-
         if (r.status === 201) return json({ code });
       }
-
       return json({ error: "تعذر إنشاء الغرفة. حاول مرة أخرى." }, 503);
     }
 
     const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})(?:\/(ws))?$/);
-
     if (match) {
       const code = match[1];
       if (!ROOM_CODE.test(code)) return json({ error: "كود الغرفة غير صحيح." }, 400);
-
       const stub = env.GAME_ROOMS.get(env.GAME_ROOMS.idFromName(code));
 
       if (match[2] === "ws") {
@@ -52,11 +44,13 @@ export default {
       }
 
       if (request.method === "GET") {
-        return withCors(await stub.fetch("https://room.internal/state"));
+        const response = await stub.fetch("https://room.internal/state");
+        return withCors(response);
       }
     }
 
-    // Keep private question files inaccessible to browsers
+    // Keep all private answer-key shards and their manifest inaccessible to browsers.
+    // Durable Objects read category shards through the ASSETS binding directly.
     if (
       url.pathname === "/data/questions.json" ||
       url.pathname.startsWith("/data/questions/") ||
@@ -140,6 +134,7 @@ export class GameRoom {
 
       if (!room.hostId) room.hostId = player.id;
       player.host = room.hostId === player.id;
+
       room.players.push(player);
 
       server.accept();
@@ -172,7 +167,11 @@ export class GameRoom {
 
   async onMessage(ws, raw) {
     let msg;
-    try { msg = JSON.parse(raw); } catch { return; }
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      return;
+    }
 
     const attachment = ws.deserializeAttachment();
     if (!attachment) return;
@@ -207,7 +206,10 @@ export class GameRoom {
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ category: room.category, count: 60 })
+          body: JSON.stringify({
+            category: room.category,
+            count: 60
+          })
         }
       );
 
@@ -251,7 +253,10 @@ export class GameRoom {
     }
 
     if (msg.type === "roundVote" && room.phase === "roundBreak") {
-      if (!room.roundEligible.includes(player.id) || player.continueChoice !== null) return;
+      if (!room.roundEligible.includes(player.id) || player.continueChoice !== null) {
+        return;
+      }
+
       if (typeof msg.continue !== "boolean") return;
 
       player.continueChoice = !!msg.continue;
@@ -273,7 +278,9 @@ export class GameRoom {
     if (msg.type === "answer" && room.phase === "question") {
       const q = room.questions[room.questionIndex];
 
-      if (!q || !player.active || player.answered || Date.now() > room.questionEndsAt) return;
+      if (!q || !player.active || player.answered || Date.now() > room.questionEndsAt) {
+        return;
+      }
 
       const choice = msg.choice;
       if (!Number.isInteger(choice) || choice < 0 || choice > 3) return;
@@ -304,7 +311,9 @@ export class GameRoom {
         players: room.players.filter(p => p.connected).map(publicPlayer)
       });
 
-      const active = room.players.filter(p => p.connected && p.active !== false);
+      const active = room.players.filter(
+        p => p.connected && p.active !== false
+      );
 
       if (active.length && active.every(p => p.answered)) {
         await this.ctx.storage.setAlarm(Date.now() + 1300);
@@ -328,7 +337,10 @@ export class GameRoom {
       total: room.questions.length,
       round: Math.floor(room.questionIndex / 20) + 1,
       category: q.type,
-      question: { q: q.q, a: q.a },
+      question: {
+        q: q.q,
+        a: q.a
+      },
       endsAt: room.questionEndsAt,
       players: room.players.filter(p => p.connected).map(publicPlayer)
     }, room);
@@ -339,7 +351,9 @@ export class GameRoom {
   async alarm() {
     const room = await this.ctx.storage.get("room");
 
-    if (!room || room.phase === "finished" || room.phase === "lobby") return;
+    if (!room || room.phase === "finished" || room.phase === "lobby") {
+      return;
+    }
 
     if (room.phase === "roundBreak") {
       for (const id of room.roundEligible || []) {
@@ -382,7 +396,9 @@ export class GameRoom {
           .map(p => p.id);
 
         for (const p of room.players) {
-          if (room.roundEligible.includes(p.id)) p.continueChoice = null;
+          if (room.roundEligible.includes(p.id)) {
+            p.continueChoice = null;
+          }
         }
 
         await this.ctx.storage.put("room", room);
@@ -429,10 +445,14 @@ export class GameRoom {
       state: await this.publicState()
     });
 
-    if (room.phase === "roundBreak") await this.resolveRoundBreak(room);
+    if (room.phase === "roundBreak") {
+      await this.resolveRoundBreak(room);
+    }
 
     if (room.phase === "question") {
-      const active = room.players.filter(x => x.connected && x.active !== false);
+      const active = room.players.filter(
+        x => x.connected && x.active !== false
+      );
 
       if (active.length && active.every(x => x.answered)) {
         await this.ctx.storage.setAlarm(Date.now() + 300);
@@ -474,7 +494,10 @@ export class GameRoom {
       .sort((a, b) => b.score - a.score)
       .map(publicPlayer);
 
-    this.broadcast({ type: "finished", players });
+    this.broadcast({
+      type: "finished",
+      players
+    });
   }
 
   broadcastActive(payload, room) {
@@ -498,7 +521,9 @@ export class GameRoom {
     const data = JSON.stringify(payload);
 
     for (const ws of this.sockets) {
-      try { ws.send(data); } catch {}
+      try {
+        ws.send(data);
+      } catch {}
     }
   }
 
@@ -531,18 +556,24 @@ export class QuestionBank {
   }
 
   async reserve(request) {
-    if (new URL(request.url).pathname !== "/reserve" || request.method !== "POST") {
+    if (
+      new URL(request.url).pathname !== "/reserve" ||
+      request.method !== "POST"
+    ) {
       return new Response("Not found", { status: 404 });
     }
 
     let body = {};
-    try { body = await request.json(); } catch {}
+    try {
+      body = await request.json();
+    } catch {}
 
     const category = cleanCategory(body.category);
     const count = Math.max(1, Math.min(60, Number(body.count) || 60));
 
     const categories = ONLINE_CATEGORIES.slice(1);
-    const selectedCategories = category === ONLINE_CATEGORIES[0] ? categories : [category];
+    const selectedCategories =
+      category === ONLINE_CATEGORIES[0] ? categories : [category];
 
     if (selectedCategories.some(cat => !categories.includes(cat))) {
       return json({ error: "التصنيف المطلوب غير موجود في المكتبة." }, 400);
@@ -551,18 +582,24 @@ export class QuestionBank {
     let banks;
 
     try {
-      banks = await Promise.all(selectedCategories.map(cat => this.loadCategory(cat)));
+      banks = await Promise.all(
+        selectedCategories.map(cat => this.loadCategory(cat))
+      );
     } catch {
       return json({ error: "تعذر تحميل مكتبة الأسئلة لهذا التصنيف." }, 503);
     }
 
-    const used = new Set(await this.ctx.storage.get("usedQuestionIds") || []);
+    const used = new Set(
+      await this.ctx.storage.get("usedQuestionIds") || []
+    );
+
     const selected = [];
     const selectedIds = new Set();
 
     const pickFrom = (source, qty) => {
       const fresh = shuffle(source.filter(q => !used.has(q.id)));
       const repeats = shuffle(source.filter(q => used.has(q.id)));
+
       const chosen = fresh.slice(0, qty);
 
       if (chosen.length < qty) {
@@ -630,6 +667,7 @@ export class QuestionBank {
       ];
 
       const index = shardOrder.indexOf(category) + 1;
+
       if (!index) throw new Error("Unknown question category");
 
       const filename = `cat-${String(index).padStart(2, "0")}.json`;
@@ -642,6 +680,7 @@ export class QuestionBank {
         if (!asset.ok) throw new Error("Question shard unavailable");
 
         const rows = await asset.json();
+
         if (!Array.isArray(rows)) throw new Error("Invalid question shard");
 
         return rows.filter(q =>
@@ -716,14 +755,14 @@ function shuffle(a) {
   return a;
 }
 
-// CORS headers for Android Capacitor and browser clients
+// CORS headers for Android / Capacitor and browser requests
 function corsHeaders() {
   return {
-    "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "Content-Type, Authorization",
-    "access-control-max-age": "86400",
-    "vary": "Origin"
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
   };
 }
 
@@ -742,7 +781,6 @@ function withCors(response) {
   });
 }
 
-// JSON responses include CORS headers
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
