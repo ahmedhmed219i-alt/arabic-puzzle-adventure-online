@@ -3,16 +3,33 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -23,21 +40,28 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: ''
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Install SDK packages
+      - name: Install Node dependencies
+        working-directory: android-app
+        run: npm ci
+
+      - name: Sync Capacitor Android
+        working-directory: android-app
+        run: npx cap sync android
+
+      - name: Verify generated Gradle files
+        working-directory: android-app
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Verify SDK
-        run: sdkmanager --list_installed
+          test -f android/capacitor-cordova-android-plugins/cordova.variables.gradle
+          test -f android/app/capacitor.build.gradle
+          echo "Capacitor Android files are ready"
 
       - name: Build APK
         working-directory: android-app/android
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -45,3 +69,4 @@ jobs:
           name: Arabic-Puzzle-Adventure-APK
           path: android-app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
